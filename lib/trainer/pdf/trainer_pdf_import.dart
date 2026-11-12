@@ -133,14 +133,35 @@ class TrainerPdfImportService {
     final effectiveWeeks = weekLabels.isEmpty ? const ['Sett 1'] : weekLabels;
     final days = <TrainerPdfDay>[];
 
+    String programmingFor(_ParsedRow row, String weekLabel) {
+      final explicit = row.programming[weekLabel]?.trim() ?? '';
+      if (explicit.isNotEmpty) return explicit;
+      // Deload/test columns must never inherit ordinary training prescriptions.
+      if (RegExp(
+        r'scarico|massimal',
+        caseSensitive: false,
+      ).hasMatch(weekLabel)) {
+        return '';
+      }
+      // Empty cells repeat this exercise's Sett 1 prescription, not the
+      // preceding week or another day. Nonempty overrides always win.
+      final firstWeek = row.programming['Sett 1']?.trim() ?? '';
+      if (firstWeek.isNotEmpty &&
+          !RegExp(r'massimal', caseSensitive: false).hasMatch(firstWeek)) {
+        return firstWeek;
+      }
+      return effectiveWeeks.length == 1 ? row.fallbackProgramming : '';
+    }
+
     for (var weekIndex = 0; weekIndex < effectiveWeeks.length; weekIndex++) {
       final weekLabel = effectiveWeeks[weekIndex];
       for (final page in parsedPages) {
         final exercises = <TrainerPdfExercise>[];
         final isMaxTestWeek = page.rows.any(
-          (row) =>
-              row.programming[weekLabel]?.toLowerCase().contains('massimali') ??
-              false,
+          (row) => programmingFor(
+            row,
+            weekLabel,
+          ).toLowerCase().contains('massimali'),
         );
         if (isMaxTestWeek) {
           exercises.add(
@@ -151,9 +172,7 @@ class TrainerPdfImportService {
           );
         } else {
           for (final row in page.rows) {
-            final programming =
-                row.programming[weekLabel] ??
-                (effectiveWeeks.length == 1 ? row.fallbackProgramming : '');
+            final programming = programmingFor(row, weekLabel);
             final notes = <String>[
               'PDF exercise: ${row.exercise}',
               if (row.notes.isNotEmpty) row.notes,
@@ -280,10 +299,22 @@ class TrainerPdfImportService {
       return _parsePage(rows.map((row) => row.text).join('\n'));
     }
 
+    // Infer wrapped-line spacing from this exercise column. A fixed 24pt
+    // cutoff merges adjacent cells in denser PDFs (e.g. 17pt wrapped lines
+    // followed by a new exercise just 23pt below). Keep the old upper bound
+    // for layouts with no close lines, without guessing from exercise names.
+    final closeGaps = <double>[
+      for (var index = 1; index < exerciseLines.length; index++)
+        if (exerciseLines[index].y - exerciseLines[index - 1].y <= 24)
+          exerciseLines[index].y - exerciseLines[index - 1].y,
+    ]..sort();
+    final wrapGap = closeGaps.isEmpty
+        ? 24.0
+        : math.min(24.0, closeGaps[closeGaps.length ~/ 2] * 1.2);
     final groups = <_ExerciseGroup>[];
     for (final line in exerciseLines) {
       final previous = groups.isEmpty ? null : groups.last;
-      if (previous != null && line.y - previous.maxY <= 24) {
+      if (previous != null && line.y - previous.maxY <= wrapGap) {
         previous.lines.add(line);
         previous.maxY = line.y;
       } else {
