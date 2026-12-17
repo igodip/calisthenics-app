@@ -131,7 +131,7 @@ class TrainerRepository {
     final rows = await _client
         .from('trainee_feedbacks')
         .select(
-          'id, trainee_id, message, created_at, read_at, answer_message, answered_at',
+          'id, trainee_id, message, created_at, read_at, answer_message, answered_at, feeling',
         )
         .inFilter('trainee_id', names.keys.toList())
         .order('created_at', ascending: false)
@@ -172,6 +172,7 @@ class TrainerRepository {
     readAt: DateTime.tryParse((row['read_at'] as String?) ?? ''),
     answer: (row['answer_message'] as String?) ?? '',
     answeredAt: DateTime.tryParse((row['answered_at'] as String?) ?? ''),
+    feeling: (row['feeling'] as num?)?.toInt(),
   );
 
   Future<void> setFeedbackRead(Object id, bool value) async {
@@ -285,9 +286,11 @@ class TrainerRepository {
       _client
           .from('days')
           .select(
-            'id, title, week, week_title, day_code, notes, completed, completed_at, workout_plan_days!inner(plan_id, position, workout_plans!inner(trainee_id)), day_exercises(id, exercise, duration_minutes, notes, trainee_notes, exercise_feedback, completed, completed_reps, position)',
+            'id, title, week, week_title, day_code, notes, completed, completed_at, workout_plan_days!inner(plan_id, position, workout_plans!inner(trainee_id)), day_exercises(id, exercise, duration_minutes, notes, trainee_notes, exercise_feedback, completed, completed_reps, position), completion_feedback:trainee_feedbacks!trainee_feedbacks_day_id_fkey(feeling)',
           )
           .eq('workout_plan_days.workout_plans.trainee_id', trainee.id)
+          .eq('completion_feedback.trainee_id', trainee.id)
+          .eq('completion_feedback.feedback_type', 'workout_completion')
           .order('week'),
       _client
           .from('max_tests')

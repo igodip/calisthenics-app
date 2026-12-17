@@ -6,6 +6,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../components/plan_expired_gate.dart';
 import '../components/exercise_image_gallery.dart';
+import '../data/workout_completion_repository.dart';
 import '../data/exercise_illustrations.dart';
 import '../data/exercise_guides.dart' as guide_data;
 import '../data/terminology_repository.dart';
@@ -18,14 +19,22 @@ enum _WorkoutCompletionAction { cancel, ignoreIncomplete, completeAll }
 
 class Training extends StatefulWidget {
   final WorkoutDay day;
+  final WorkoutCompletionRepository? completionRepository;
+  final bool bypassAccessGate;
 
-  const Training({super.key, required this.day});
+  const Training({
+    super.key,
+    required this.day,
+    this.completionRepository,
+    this.bypassAccessGate = false,
+  });
 
   @override
   State<Training> createState() => _TrainingState();
 }
 
 class _TrainingState extends State<Training> {
+  late final WorkoutCompletionRepository _completionRepository;
   late final List<WorkoutExercise> _exercises;
   final Set<String> _togglingExerciseCompletion = {};
   final Set<String> _expandedExercises = {};
@@ -45,6 +54,8 @@ class _TrainingState extends State<Training> {
   void initState() {
     super.initState();
     _exercises = List<WorkoutExercise>.from(widget.day.exercises);
+    _completionRepository =
+        widget.completionRepository ?? SupabaseWorkoutCompletionRepository();
     _sortExercises();
     _isCompleted = widget.day.isCompleted;
   }
@@ -96,6 +107,7 @@ class _TrainingState extends State<Training> {
             });
           },
           child: PlanExpiredGate(
+            bypass: widget.bypassAccessGate,
             child: Scaffold(
               backgroundColor: theme.scaffoldBackgroundColor,
               appBar: AppBar(
@@ -353,7 +365,13 @@ class _TrainingState extends State<Training> {
       });
 
       if (newValue && _allExercisesCompleted() && !_isCompleted) {
-        await _saveWorkoutCompletion(newValue: true, isAutoCompleted: true);
+        if (_selectedFeeling == null) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(l10n.traineeFeedbackFeelingRequired)),
+          );
+        } else {
+          await _saveWorkoutCompletion(newValue: true, isAutoCompleted: true);
+        }
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(l10n.trainingExerciseCompletionSaved)),
@@ -517,6 +535,13 @@ class _TrainingState extends State<Training> {
       return;
     }
 
+    if (_selectedFeeling == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10n.traineeFeedbackFeelingRequired)),
+      );
+      return;
+    }
+
     if (_allExercisesCompleted()) {
       await _saveWorkoutCompletion(newValue: true, isAutoCompleted: false);
       return;
@@ -608,64 +633,35 @@ class _TrainingState extends State<Training> {
     });
 
     try {
-      if (markAllExercises) {
-        final exerciseUpdates = _exercises
-            .where((exercise) => exercise.id != null)
-            .map(
-              (exercise) => Supabase.instance.client
-                  .from('day_exercises')
-                  .update({'completed': true})
-                  .eq('id', exercise.id!),
-            )
-            .toList();
+      final feedbackMessage = newValue
+          ? 'Completed ${widget.day.formattedTitle(l10n)}'
+          : null;
+      final feedbackId = await _completionRepository.save(
+        dayId: dayId,
+        completed: newValue,
+        markAllExercises: markAllExercises,
+        feeling: newValue ? _selectedFeeling : null,
+        feedbackMessage: feedbackMessage,
+      );
 
-        if (exerciseUpdates.isNotEmpty) {
-          await Future.wait(exerciseUpdates);
-        }
+      if (newValue && feedbackId != null) {
+        await PushNotificationService.instance.notifyEvent(
+          'trainee_feedback_created',
+          feedbackId,
+        );
+      }
 
-        if (!mounted) return;
+      if (!mounted) return;
 
-        setState(() {
+      setState(() {
+        if (markAllExercises) {
           for (var index = 0; index < _exercises.length; index++) {
             _exercises[index] = _copyExercise(
               _exercises[index],
               isCompleted: true,
             );
           }
-        });
-      }
-
-      final completedAt = newValue ? DateTime.now().toUtc() : null;
-      await Supabase.instance.client
-          .from('days')
-          .update({
-            'completed': newValue,
-            'completed_at': completedAt?.toIso8601String(),
-          })
-          .eq('id', dayId);
-
-      if (newValue) {
-        final userId = Supabase.instance.client.auth.currentUser?.id;
-        if (userId != null) {
-          final feelingText = _selectedFeelingLabel(l10n);
-          final feedbackMessage = feelingText == null
-              ? 'Completed ${widget.day.formattedTitle(l10n)}'
-              : 'Completed ${widget.day.formattedTitle(l10n)} · Feeling: $feelingText';
-          final inserted = await Supabase.instance.client
-              .from('trainee_feedbacks')
-              .insert({'trainee_id': userId, 'message': feedbackMessage})
-              .select('id')
-              .single();
-          await PushNotificationService.instance.notifyEvent(
-            'trainee_feedback_created',
-            inserted['id']!,
-          );
         }
-      }
-
-      if (!mounted) return;
-
-      setState(() {
         _isCompleted = newValue;
         _completionChanged = true;
       });
@@ -765,23 +761,6 @@ class _TrainingState extends State<Training> {
   bool _allExercisesCompleted() {
     if (_exercises.isEmpty) return false;
     return _exercises.every((exercise) => exercise.isCompleted);
-  }
-
-  String? _selectedFeelingLabel(AppLocalizations l10n) {
-    switch (_selectedFeeling) {
-      case 1:
-        return l10n.traineeFeedbackFeelingVeryBad;
-      case 2:
-        return l10n.traineeFeedbackFeelingBad;
-      case 3:
-        return l10n.traineeFeedbackFeelingOk;
-      case 4:
-        return l10n.traineeFeedbackFeelingGood;
-      case 5:
-        return l10n.traineeFeedbackFeelingVeryGood;
-      default:
-        return null;
-    }
   }
 
   void _sortExercises() {

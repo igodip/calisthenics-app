@@ -112,6 +112,9 @@ void main() {
         'week_title': 'Scarico',
         'day_code': 'C',
         'title': 'Week 2 - Day C',
+        'completion_feedback': [
+          {'feeling': 4},
+        ],
       },
       {'week': 1, 'day_code': 'C', 'title': 'Week 1 - Day C'},
       {'week': 2, 'day_code': 'A', 'title': 'Week 2 - Day A'},
@@ -179,6 +182,7 @@ void main() {
 
     expect(find.text('Week 3 - Day A'), findsNothing);
     expect(find.text('Scarico'), findsOneWidget);
+    expect(find.textContaining('Feeling: Good'), findsOneWidget);
     expect(
       find.descendant(
         of: find.byKey(const ValueKey('trainer-plan-calendar-plan-new')),

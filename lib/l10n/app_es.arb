@@ -158,6 +158,7 @@
   "traineeFeedbackQuestionHint": "Comparte lo que va bien o lo que necesita atención.",
   "traineeFeedbackFeelingLabel": "¿Cómo te sientes hoy?",
   "traineeFeedbackFeelingHint": "Elige una opción antes de enviar tus comentarios.",
+  "traineeFeedbackFeelingRequired": "Elige cómo te sientes antes de completar el entrenamiento.",
   "traineeFeedbackFeelingVeryBad": "Muy mal",
   "traineeFeedbackFeelingBad": "Mal",
   "traineeFeedbackFeelingOk": "Regular",
@@ -521,8 +522,9 @@
   },
   "defaultWorkoutTitle": "Entrenamiento",
   "terminologyTitle": "Terminología",
-  "traineeFeedbackAnsweredTitle": "Feedback respondido",
-  "traineeFeedbackAnsweredEmpty": "Todavía no tienes feedback respondido.",
+  "traineeFeedbackAnsweredTitle": "Tus comentarios",
+  "traineeFeedbackAnsweredEmpty": "Todavía no has enviado comentarios.",
+  "traineeFeedbackPendingChip": "Esperando al entrenador",
   "traineeFeedbackAnsweredChip": "Respondido",
   "traineeFeedbackSentAt": "Enviado:",
   "traineeFeedbackAnsweredAt": "Respondido:",
@@ -539,6 +541,12 @@
   "trainerWorkspaceSubtitle": "Tus atletas asignados y su actividad reciente.",
   "trainerAssignedTrainees": "Alumnos asignados",
   "trainerUnreadFeedback": "Feedback sin leer",
+  "trainerWorkoutFeeling": "Sensación: {feeling}",
+  "@trainerWorkoutFeeling": {
+    "placeholders": {
+      "feeling": {"type": "String"}
+    }
+  },
   "trainerActivePlans": "Planes activos",
   "trainerOverdue": "Vencido",
   "trainerTraineesTitle": "Alumnos",

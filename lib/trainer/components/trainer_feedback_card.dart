@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../trainer_models.dart';
 import '../../l10n/app_localizations.dart';
 import '../../utils/app_date_format.dart';
+import '../../utils/feedback_feeling.dart';
 
 class TrainerFeedbackCard extends StatefulWidget {
   const TrainerFeedbackCard({
@@ -71,6 +72,7 @@ class _TrainerFeedbackCardState extends State<TrainerFeedbackCard> {
   Widget build(BuildContext context) {
     final item = widget.feedback;
     final l10n = AppLocalizations.of(context)!;
+    final feeling = localizedFeedbackFeeling(l10n, item.feeling);
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
       child: Padding(
@@ -116,6 +118,10 @@ class _TrainerFeedbackCardState extends State<TrainerFeedbackCard> {
               ),
             const SizedBox(height: 12),
             Text(item.message),
+            if (feeling != null) ...[
+              const SizedBox(height: 8),
+              Chip(label: Text(l10n.trainerWorkoutFeeling(feeling))),
+            ],
             if (item.isAnswered) ...[
               const Divider(height: 28),
               Text(

@@ -934,6 +934,12 @@ abstract class AppLocalizations {
   /// **'Scegli un\'opzione prima di inviare il feedback.'**
   String get traineeFeedbackFeelingHint;
 
+  /// No description provided for @traineeFeedbackFeelingRequired.
+  ///
+  /// In it, this message translates to:
+  /// **'Scegli come ti senti prima di completare l\'allenamento.'**
+  String get traineeFeedbackFeelingRequired;
+
   /// No description provided for @traineeFeedbackFeelingVeryBad.
   ///
   /// In it, this message translates to:
@@ -2251,14 +2257,20 @@ abstract class AppLocalizations {
   /// No description provided for @traineeFeedbackAnsweredTitle.
   ///
   /// In it, this message translates to:
-  /// **'Feedback con risposta'**
+  /// **'I tuoi feedback'**
   String get traineeFeedbackAnsweredTitle;
 
   /// No description provided for @traineeFeedbackAnsweredEmpty.
   ///
   /// In it, this message translates to:
-  /// **'Non hai ancora feedback con risposta.'**
+  /// **'Non hai ancora inviato feedback.'**
   String get traineeFeedbackAnsweredEmpty;
+
+  /// No description provided for @traineeFeedbackPendingChip.
+  ///
+  /// In it, this message translates to:
+  /// **'In attesa del trainer'**
+  String get traineeFeedbackPendingChip;
 
   /// No description provided for @traineeFeedbackAnsweredChip.
   ///
@@ -2355,6 +2367,12 @@ abstract class AppLocalizations {
   /// In it, this message translates to:
   /// **'Feedback non letti'**
   String get trainerUnreadFeedback;
+
+  /// No description provided for @trainerWorkoutFeeling.
+  ///
+  /// In it, this message translates to:
+  /// **'Stato: {feeling}'**
+  String trainerWorkoutFeeling(String feeling);
 
   /// No description provided for @trainerActivePlans.
   ///

@@ -477,6 +477,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'Elige una opción antes de enviar tus comentarios.';
 
   @override
+  String get traineeFeedbackFeelingRequired =>
+      'Elige cómo te sientes antes de completar el entrenamiento.';
+
+  @override
   String get traineeFeedbackFeelingVeryBad => 'Muy mal';
 
   @override
@@ -1215,11 +1219,14 @@ class AppLocalizationsEs extends AppLocalizations {
   String get terminologyTitle => 'Terminología';
 
   @override
-  String get traineeFeedbackAnsweredTitle => 'Feedback respondido';
+  String get traineeFeedbackAnsweredTitle => 'Tus comentarios';
 
   @override
   String get traineeFeedbackAnsweredEmpty =>
-      'Todavía no tienes feedback respondido.';
+      'Todavía no has enviado comentarios.';
+
+  @override
+  String get traineeFeedbackPendingChip => 'Esperando al entrenador';
 
   @override
   String get traineeFeedbackAnsweredChip => 'Respondido';
@@ -1270,6 +1277,11 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get trainerUnreadFeedback => 'Feedback sin leer';
+
+  @override
+  String trainerWorkoutFeeling(String feeling) {
+    return 'Sensación: $feeling';
+  }
 
   @override
   String get trainerActivePlans => 'Planes activos';

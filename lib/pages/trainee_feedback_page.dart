@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../l10n/app_localizations.dart';
 import '../notifications/push_notification_service.dart';
 import '../utils/app_date_format.dart';
+import '../utils/feedback_feeling.dart';
 
 class TraineeFeedbackPage extends StatefulWidget {
   const TraineeFeedbackPage({super.key});
@@ -19,6 +20,7 @@ class _TraineeFeedbackPageState extends State<TraineeFeedbackPage> {
   String? _feedbacksError;
   List<_FeedbackEntry> _feedbacks = [];
   bool _didLoadFeedbacks = false;
+  RealtimeChannel? _feedbackChannel;
 
   @override
   void initState() {
@@ -31,12 +33,34 @@ class _TraineeFeedbackPageState extends State<TraineeFeedbackPage> {
     if (_didLoadFeedbacks) return;
     _didLoadFeedbacks = true;
     _loadFeedbacks();
+    _subscribeToFeedback();
   }
 
   @override
   void dispose() {
+    final channel = _feedbackChannel;
+    if (channel != null) {
+      Supabase.instance.client.removeChannel(channel);
+    }
     _feedbackController.dispose();
     super.dispose();
+  }
+
+  void _subscribeToFeedback() {
+    if (_feedbackChannel != null) return;
+    final userId = Supabase.instance.client.auth.currentUser?.id;
+    if (userId == null) return;
+    _feedbackChannel = Supabase.instance.client
+        .channel('trainee-feedback-$userId')
+        .onPostgresChanges(
+          event: PostgresChangeEvent.all,
+          schema: 'public',
+          table: 'trainee_feedbacks',
+          callback: (_) {
+            if (mounted) _loadFeedbacks(showLoading: false);
+          },
+        )
+        .subscribe();
   }
 
   @override
@@ -170,7 +194,7 @@ class _TraineeFeedbackPageState extends State<TraineeFeedbackPage> {
     }
   }
 
-  Future<void> _loadFeedbacks() async {
+  Future<void> _loadFeedbacks({bool showLoading = true}) async {
     final l10n = AppLocalizations.of(context)!;
     final client = Supabase.instance.client;
     final userId = client.auth.currentUser?.id;
@@ -182,17 +206,20 @@ class _TraineeFeedbackPageState extends State<TraineeFeedbackPage> {
       return;
     }
 
-    setState(() {
-      _isLoadingFeedbacks = true;
-      _feedbacksError = null;
-    });
+    if (showLoading) {
+      setState(() {
+        _isLoadingFeedbacks = true;
+        _feedbacksError = null;
+      });
+    }
 
     try {
       final response = await client
           .from('trainee_feedbacks')
-          .select('id, message, created_at, answer_message, answered_at')
+          .select(
+            'id, message, created_at, answer_message, answered_at, feeling',
+          )
           .eq('trainee_id', userId)
-          .not('answered_at', 'is', null)
           .order('created_at', ascending: false);
       final entries = (response as List<dynamic>)
           .map((row) {
@@ -213,6 +240,7 @@ class _TraineeFeedbackPageState extends State<TraineeFeedbackPage> {
               createdAt: createdAt,
               answerMessage: (data['answer_message'] as String?)?.trim(),
               answeredAt: answeredAt,
+              feeling: (data['feeling'] as num?)?.toInt(),
             );
           })
           .whereType<_FeedbackEntry>()
@@ -227,7 +255,7 @@ class _TraineeFeedbackPageState extends State<TraineeFeedbackPage> {
         _feedbacksError = l10n.traineeFeedbackLoadFailed;
       });
     } finally {
-      if (mounted) {
+      if (mounted && showLoading) {
         setState(() {
           _isLoadingFeedbacks = false;
         });
@@ -272,11 +300,15 @@ class _TraineeFeedbackPageState extends State<TraineeFeedbackPage> {
       _feedbacks = _feedbacks.where((item) => item.id != feedback.id).toList();
     });
     try {
-      await client
+      final deleted = await client
           .from('trainee_feedbacks')
           .delete()
           .eq('id', feedback.id)
-          .eq('trainee_id', userId);
+          .eq('trainee_id', userId)
+          .select('id');
+      if ((deleted as List).length != 1) {
+        throw StateError('The feedback was not deleted.');
+      }
     } catch (error) {
       if (!mounted) return;
       setState(() => _feedbacks = previousFeedbacks);
@@ -341,6 +373,7 @@ class _FeedbackEntry {
   final DateTime createdAt;
   final String? answerMessage;
   final DateTime? answeredAt;
+  final int? feeling;
 
   const _FeedbackEntry({
     required this.id,
@@ -348,7 +381,10 @@ class _FeedbackEntry {
     required this.createdAt,
     required this.answerMessage,
     required this.answeredAt,
+    required this.feeling,
   });
+
+  bool get isAnswered => answeredAt != null;
 }
 
 class _FeedbackCard extends StatelessWidget {
@@ -365,6 +401,7 @@ class _FeedbackCard extends StatelessWidget {
     final answeredText = feedback.answeredAt == null
         ? null
         : AppDateFormat.dateTime(feedback.answeredAt!.toLocal());
+    final feeling = localizedFeedbackFeeling(l10n, feedback.feeling);
 
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
@@ -374,12 +411,22 @@ class _FeedbackCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(feedback.message, style: theme.textTheme.bodyLarge),
+            if (feeling != null) ...[
+              const SizedBox(height: 8),
+              Chip(label: Text(l10n.trainerWorkoutFeeling(feeling))),
+            ],
             const SizedBox(height: 12),
             Row(
               children: [
                 Chip(
-                  label: Text(l10n.traineeFeedbackAnsweredChip),
-                  backgroundColor: theme.colorScheme.primaryContainer,
+                  label: Text(
+                    feedback.isAnswered
+                        ? l10n.traineeFeedbackAnsweredChip
+                        : l10n.traineeFeedbackPendingChip,
+                  ),
+                  backgroundColor: feedback.isAnswered
+                      ? theme.colorScheme.primaryContainer
+                      : theme.colorScheme.secondaryContainer,
                 ),
                 const SizedBox(width: 12),
                 Expanded(

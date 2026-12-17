@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../trainer_models.dart';
 import '../trainer_repository.dart';
@@ -36,6 +37,7 @@ class _TrainerSectionPageState extends State<TrainerSectionPage>
   Timer? _timer;
   bool _refreshing = false;
   bool _foreground = true;
+  RealtimeChannel? _feedbackChannel;
 
   @override
   void initState() {
@@ -43,11 +45,28 @@ class _TrainerSectionPageState extends State<TrainerSectionPage>
     WidgetsBinding.instance.addObserver(this);
     _load();
     _timer = Timer.periodic(const Duration(seconds: 30), (_) => _load());
+    _feedbackChannel = Supabase.instance.client
+        .channel(
+          'trainer-feedback-${Supabase.instance.client.auth.currentUser?.id ?? 'anonymous'}',
+        )
+        .onPostgresChanges(
+          event: PostgresChangeEvent.all,
+          schema: 'public',
+          table: 'trainee_feedbacks',
+          callback: (_) {
+            if (mounted) _load(showLoading: false);
+          },
+        )
+        .subscribe();
   }
 
   @override
   void dispose() {
     _timer?.cancel();
+    final channel = _feedbackChannel;
+    if (channel != null) {
+      Supabase.instance.client.removeChannel(channel);
+    }
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -58,13 +77,15 @@ class _TrainerSectionPageState extends State<TrainerSectionPage>
     if (state == AppLifecycleState.resumed) _load();
   }
 
-  Future<void> _load() async {
+  Future<void> _load({bool showLoading = true}) async {
     if (!mounted || _refreshing || !_foreground) return;
     _refreshing = true;
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
+    if (showLoading) {
+      setState(() {
+        _loading = true;
+        _error = null;
+      });
+    }
     try {
       final trainees = await _repository.loadTrainees();
       final feedback = await _repository.loadFeedback(trainees);
@@ -81,7 +102,7 @@ class _TrainerSectionPageState extends State<TrainerSectionPage>
       if (mounted) setState(() => _error = error);
     } finally {
       _refreshing = false;
-      if (mounted) setState(() => _loading = false);
+      if (mounted && showLoading) setState(() => _loading = false);
     }
   }
 

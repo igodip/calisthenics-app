@@ -107,6 +107,7 @@ class TrainerFeedback {
     required this.readAt,
     required this.answer,
     required this.answeredAt,
+    this.feeling,
   });
 
   final Object id;
@@ -117,6 +118,7 @@ class TrainerFeedback {
   final DateTime? readAt;
   final String answer;
   final DateTime? answeredAt;
+  final int? feeling;
 
   bool get isRead => readAt != null;
   bool get isAnswered => answeredAt != null;
@@ -135,6 +137,7 @@ class TrainerFeedback {
     readAt: clearReadAt ? null : readAt ?? this.readAt,
     answer: answer ?? this.answer,
     answeredAt: answeredAt ?? this.answeredAt,
+    feeling: feeling,
   );
 }
 

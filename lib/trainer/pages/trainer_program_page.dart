@@ -13,6 +13,7 @@ import '../../data/exercise_guides.dart';
 import '../../model/exercise_guide.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/app_date_format.dart';
+import '../../utils/feedback_feeling.dart';
 import '../../components/max_tests_dashboard.dart';
 import '../../model/max_test.dart';
 import '../../model/max_test_series.dart';
@@ -833,6 +834,12 @@ class _TrainerProgramPageState extends State<TrainerProgramPage>
 
   Widget _dayCard(Map<String, dynamic> day, {bool editable = false}) {
     final exercises = trainerRelationRows(day['day_exercises']);
+    final l10n = AppLocalizations.of(context)!;
+    final feedback = trainerRelationRow(day['completion_feedback']);
+    final feeling = localizedFeedbackFeeling(
+      l10n,
+      (feedback?['feeling'] as num?)?.toInt(),
+    );
     final done = exercises.where((item) => item['completed'] == true).length;
     final isCompleted = day['completed'] == true;
     final theme = Theme.of(context);
@@ -855,11 +862,10 @@ class _TrainerProgramPageState extends State<TrainerProgramPage>
         title: Text(
           '${day['title'] ?? day['day_code'] ?? AppLocalizations.of(context)!.trainerTrainingDayFallback}',
         ),
-        subtitle: Text(
-          AppLocalizations.of(
-            context,
-          )!.trainerExercisesCompleted(done, exercises.length),
-        ),
+        subtitle: Text([
+          l10n.trainerExercisesCompleted(done, exercises.length),
+          if (feeling != null) l10n.trainerWorkoutFeeling(feeling),
+        ].join('\n')),
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
