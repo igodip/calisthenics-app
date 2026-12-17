@@ -27,6 +27,20 @@ void main() {
   testWidgets(
     'store capture visits populated real screens in both languages',
     (tester) async {
+      // Widget tests do not register the native screenshot protection plugin.
+      const channel = MethodChannel('com.flutterplaza.no_screenshot_methods');
+      final messenger = tester.binding.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        switch (call.method) {
+          case 'screenshotOff':
+          case 'screenshotOn':
+            return true;
+          default:
+            throw MissingPluginException('Unexpected method: ${call.method}');
+        }
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+
       const width = int.fromEnvironment(
         'SCREENSHOT_TEST_WIDTH',
         defaultValue: 393,
