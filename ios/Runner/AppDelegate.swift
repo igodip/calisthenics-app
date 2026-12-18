@@ -2,15 +2,10 @@ import Flutter
 import UIKit
 
 @main
-@objc class AppDelegate: FlutterAppDelegate {
-  private var secureTextField: UITextField?
-
-  override func application(
-    _ application: UIApplication,
-    didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
-  ) -> Bool {
-    GeneratedPluginRegistrant.register(with: self)
-    if let registrar = registrar(forPlugin: "TimerScreenAwake") {
+@objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
+  func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
+    GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "TimerScreenAwake") {
       let channel = FlutterMethodChannel(
         name: "calisync/timer_screen", binaryMessenger: registrar.messenger())
       channel.setMethodCallHandler { call, result in
@@ -22,8 +17,24 @@ import UIKit
         result(nil)
       }
     }
+  }
+}
+
+class SceneDelegate: FlutterSceneDelegate {
+  private var secureTextField: UITextField?
+
+  override func scene(
+    _ scene: UIScene,
+    willConnectTo session: UISceneSession,
+    options connectionOptions: UIScene.ConnectionOptions
+  ) {
+    super.scene(scene, willConnectTo: session, options: connectionOptions)
     enableScreenSecurity()
-    return super.application(application, didFinishLaunchingWithOptions: launchOptions)
+  }
+
+  override func sceneDidBecomeActive(_ scene: UIScene) {
+    super.sceneDidBecomeActive(scene)
+    enableScreenSecurity()
   }
 
   private func enableScreenSecurity() {
@@ -34,7 +45,8 @@ import UIKit
       return
     }
     #endif
-    guard let window = window else { return }
+    guard secureTextField == nil, let window = window,
+          let superlayer = window.layer.superlayer else { return }
 
     let textField = UITextField(frame: .zero)
     textField.isSecureTextEntry = true
@@ -51,10 +63,8 @@ import UIKit
       textField.bottomAnchor.constraint(equalTo: window.bottomAnchor)
     ])
 
-    if let superlayer = window.layer.superlayer {
-      superlayer.addSublayer(textField.layer)
-      textField.layer.sublayers?.first?.addSublayer(window.layer)
-    }
+    superlayer.addSublayer(textField.layer)
+    textField.layer.sublayers?.first?.addSublayer(window.layer)
 
     secureTextField = textField
   }

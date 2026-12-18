@@ -45,7 +45,7 @@ jobs:
 
   capture:
     needs: check
-    runs-on: macos-15
+    runs-on: xcode-27
     timeout-minutes: 45
     strategy:
       fail-fast: false
@@ -60,7 +60,7 @@ jobs:
           persist-credentials: false
       - uses: maxim-lobanov/setup-xcode@v1.7.0
         with:
-          xcode-version: latest-stable
+          xcode-version: '27'
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
