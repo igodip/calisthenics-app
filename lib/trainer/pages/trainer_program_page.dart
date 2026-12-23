@@ -8,6 +8,7 @@ import '../trainer_models.dart';
 import '../trainer_repository.dart';
 import '../pdf/trainer_pdf_import.dart';
 import '../pdf/trainer_pdf_storage.dart';
+import '../pdf/trainer_plan_recap_pdf.dart';
 import '../../l10n/app_localizations.dart';
 import '../../data/exercise_guides.dart';
 import '../../model/exercise_guide.dart';
@@ -65,6 +66,7 @@ class _TrainerProgramPageState extends State<TrainerProgramPage>
   bool _loading = true;
   bool _saving = false;
   bool _importingPdf = false;
+  String? _exportingPlanId;
   bool _showAllCalendarDays = false;
   Future<List<ExerciseGuide>>? _exerciseGuidesFuture;
   String? _exerciseGuidesLocale;
@@ -527,12 +529,26 @@ class _TrainerProgramPageState extends State<TrainerProgramPage>
                     ),
                 ],
               ),
-            if (editable && plan != null)
+            if (editable && plan != null) ...[
+              IconButton(
+                key: ValueKey('trainer-plan-export-$planId'),
+                tooltip: l10n.trainerExportPlanRecap,
+                onPressed: _exportingPlanId != null
+                    ? null
+                    : () => _exportPlanRecap(planGroup),
+                icon: _exportingPlanId == '$planId'
+                    ? const SizedBox.square(
+                        dimension: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.download_outlined),
+              ),
               IconButton(
                 tooltip: l10n.trainerDeletePlanTitle,
                 onPressed: () => _deletePlan(plan),
                 icon: const Icon(Icons.delete_outline),
               ),
+            ],
           ],
         ),
         childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
@@ -904,6 +920,144 @@ class _TrainerProgramPageState extends State<TrainerProgramPage>
         ],
       ),
     );
+  }
+
+  Future<void> _exportPlanRecap(_TrainerPlanDays planGroup) async {
+    final plan = planGroup.plan;
+    if (plan == null) return;
+
+    final l10n = AppLocalizations.of(context)!;
+    final planId = '${plan['id']}';
+    setState(() => _exportingPlanId = planId);
+    try {
+      final orderedDays = List<Map<String, dynamic>>.from(planGroup.days)
+        ..sort((a, b) {
+          final weekOrder = ((a['week'] as num?)?.toInt() ?? 0).compareTo(
+            (b['week'] as num?)?.toInt() ?? 0,
+          );
+          if (weekOrder != 0) return weekOrder;
+          final aLink = trainerRelationRow(a['workout_plan_days']);
+          final bLink = trainerRelationRow(b['workout_plan_days']);
+          final positionOrder = ((aLink?['position'] as num?)?.toInt() ?? 0)
+              .compareTo((bLink?['position'] as num?)?.toInt() ?? 0);
+          if (positionOrder != 0) return positionOrder;
+          return '${a['day_code'] ?? a['title'] ?? ''}'.compareTo(
+            '${b['day_code'] ?? b['title'] ?? ''}',
+          );
+        });
+
+      final recapDays = orderedDays.map((day) {
+        final week = (day['week'] as num?)?.toInt() ?? 0;
+        final weekTitle = '${day['week_title'] ?? ''}'.trim();
+        final dayCode = '${day['day_code'] ?? ''}'.trim();
+        final dayTitle = '${day['title'] ?? ''}'.trim();
+        final titleParts = [
+          if (weekTitle.isNotEmpty)
+            weekTitle
+          else if (week > 0)
+            l10n.weekNumber(week),
+          if (dayCode.isNotEmpty) dayCode.toUpperCase(),
+          if (dayTitle.isNotEmpty) dayTitle,
+        ];
+        final weekLabel = weekTitle.isNotEmpty ? weekTitle : 'Sett $week';
+        final exercises = trainerRelationRows(day['day_exercises']).toList()
+          ..sort(
+            (a, b) => ((a['position'] as num?)?.toInt() ?? 0).compareTo(
+              (b['position'] as num?)?.toInt() ?? 0,
+            ),
+          );
+        return TrainerPlanRecapDay(
+          title: titleParts.isEmpty
+              ? l10n.trainerTrainingDayFallback
+              : titleParts.join(' · '),
+          notes: _nonEmptyText(day['notes']),
+          exercises: exercises.map((exercise) {
+            final duration = exercise['duration_minutes'];
+            final repetitions = exercise['completed_reps'];
+            final notes = splitTrainerPlanExerciseNotes(
+              exercise['notes']?.toString(),
+              weekLabel: weekLabel,
+            );
+            return TrainerPlanRecapExercise(
+              name:
+                  _nonEmptyText(exercise['exercise']) ??
+                  l10n.trainerExerciseFallback,
+              prescription: _nonEmptyText(notes.prescription),
+              duration: duration is num
+                  ? l10n.trainerMinutesDuration('$duration')
+                  : null,
+              repetitions: repetitions is num && repetitions > 0
+                  ? repetitions.toInt()
+                  : null,
+              trainerNotes: _nonEmptyText(notes.trainerNotes),
+              traineeNotes: _nonEmptyText(exercise['trainee_notes']),
+              feedback: _nonEmptyText(exercise['exercise_feedback']),
+            );
+          }).toList(),
+        );
+      }).toList();
+
+      final status = switch ('${plan['status'] ?? ''}'.toLowerCase()) {
+        'active' => l10n.profilePlanActive,
+        'completed' => l10n.trainerPlanCompleted,
+        _ => _nonEmptyText(plan['status']),
+      };
+      final bytes = await buildTrainerPlanRecapPdf(
+        title: _nonEmptyText(plan['title']) ?? l10n.trainerWorkoutPlanFallback,
+        traineeName: widget.trainee.name,
+        startsOn: _nonEmptyText(AppDateFormat.dateValue(plan['starts_on'])),
+        status: status,
+        notes: _nonEmptyText(plan['notes']),
+        labels: TrainerPlanRecapLabels(
+          athlete: l10n.trainerPlanRecapAthlete,
+          startsOn: l10n.trainerPlanRecapStartsOn,
+          status: l10n.trainerPlanRecapStatus,
+          planNotes: l10n.trainerPlanRecapNotes,
+          dayNotes: l10n.trainerPlanRecapDayNotes,
+          exercise: l10n.trainerExerciseName,
+          prescription: l10n.trainerPlanRecapPrescription,
+          traineeFeedback: l10n.trainerPlanRecapFeedback,
+          trainerNotesColumn: l10n.trainerExerciseNotes,
+          duration: l10n.trainerExerciseDuration,
+          repetitions: l10n.trainerPlanRecapRepetitions,
+          traineeNotes: l10n.trainerPlanRecapTraineeNotes,
+          feedback: l10n.trainerPlanRecapFeedback,
+        ),
+        days: recapDays,
+      );
+      final safeTitle = (_nonEmptyText(plan['title']) ?? '')
+          .replaceAll(RegExp(r'[<>:"/\\|?*\x00-\x1F]'), '_')
+          .replaceAll(RegExp(r'[. ]+$'), '')
+          .trim();
+      final savedPath = await FilePicker.saveFile(
+        dialogTitle: l10n.trainerExportPlanRecap,
+        fileName: '${safeTitle.isEmpty ? 'workout-plan' : safeTitle}_recap.pdf',
+        type: FileType.custom,
+        allowedExtensions: const ['pdf'],
+        bytes: bytes,
+      );
+      if (savedPath != null && mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(l10n.trainerPlanRecapExported)));
+      }
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(l10n.trainerPlanRecapExportFailed('$error')),
+            backgroundColor: Theme.of(context).colorScheme.error,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _exportingPlanId = null);
+    }
+  }
+
+  String? _nonEmptyText(Object? value) {
+    final text = value?.toString().trim() ?? '';
+    return text.isEmpty ? null : text;
   }
 
   String _exerciseSubtitle(Map<String, dynamic> exercise) {

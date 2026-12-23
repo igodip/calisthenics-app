@@ -21,7 +21,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tutorialTrainerPlans =>
-      'Inside an athlete’s program, use the Plan tab to import a workout PDF and review the exercises. You can edit existing exercises and manage the athlete’s plans.';
+      'Inside an athlete’s program, use the Plan tab to import a workout PDF and review the exercises. You can edit exercises, export a PDF recap with each day’s notes, and manage plans.';
 
   @override
   String get tutorialTrainerProgress =>
@@ -1476,6 +1476,50 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get trainerWorkoutPlanFallback => 'Workout plan';
+
+  @override
+  String get trainerExportPlanRecap => 'Export recap';
+
+  @override
+  String get trainerPlanRecapExported => 'Recap PDF saved.';
+
+  @override
+  String trainerPlanRecapExportFailed(String error) {
+    return 'Could not export recap: $error';
+  }
+
+  @override
+  String get trainerPlanRecapAthlete => 'Trainee';
+
+  @override
+  String get trainerPlanRecapStartsOn => 'Start date';
+
+  @override
+  String get trainerPlanRecapStatus => 'Status';
+
+  @override
+  String get trainerPlanRecapNotes => 'Plan notes';
+
+  @override
+  String get trainerPlanRecapDayNotes => 'Day notes';
+
+  @override
+  String get trainerPlanRecapPrescription => 'What to do';
+
+  @override
+  String get trainerPlanRecapRepetitions => 'Repetitions';
+
+  @override
+  String get trainerPlanRecapCompleted => 'Completed';
+
+  @override
+  String get trainerPlanRecapNotCompleted => 'Not completed';
+
+  @override
+  String get trainerPlanRecapTraineeNotes => 'Trainee notes';
+
+  @override
+  String get trainerPlanRecapFeedback => 'Trainee feedback';
 
   @override
   String get trainerMaxTests => 'Max tests';

@@ -121,7 +121,7 @@ abstract class AppLocalizations {
   /// No description provided for @tutorialTrainerPlans.
   ///
   /// In it, this message translates to:
-  /// **'Nel programma di un atleta, usa la scheda Piano per importare un PDF di allenamento e controllare gli esercizi. Puoi modificare gli esercizi esistenti e gestire i piani dell’atleta.'**
+  /// **'Nel programma di un atleta, usa la scheda Piano per importare un PDF di allenamento e controllare gli esercizi. Puoi modificare gli esercizi, esportare un riepilogo PDF con le note di ogni giorno e gestire i piani.'**
   String get tutorialTrainerPlans;
 
   /// No description provided for @tutorialTrainerProgress.
@@ -2763,6 +2763,90 @@ abstract class AppLocalizations {
   /// In it, this message translates to:
   /// **'Scheda di allenamento'**
   String get trainerWorkoutPlanFallback;
+
+  /// No description provided for @trainerExportPlanRecap.
+  ///
+  /// In it, this message translates to:
+  /// **'Esporta riepilogo'**
+  String get trainerExportPlanRecap;
+
+  /// No description provided for @trainerPlanRecapExported.
+  ///
+  /// In it, this message translates to:
+  /// **'Riepilogo PDF salvato.'**
+  String get trainerPlanRecapExported;
+
+  /// No description provided for @trainerPlanRecapExportFailed.
+  ///
+  /// In it, this message translates to:
+  /// **'Impossibile esportare il riepilogo: {error}'**
+  String trainerPlanRecapExportFailed(String error);
+
+  /// No description provided for @trainerPlanRecapAthlete.
+  ///
+  /// In it, this message translates to:
+  /// **'Allievo'**
+  String get trainerPlanRecapAthlete;
+
+  /// No description provided for @trainerPlanRecapStartsOn.
+  ///
+  /// In it, this message translates to:
+  /// **'Data di inizio'**
+  String get trainerPlanRecapStartsOn;
+
+  /// No description provided for @trainerPlanRecapStatus.
+  ///
+  /// In it, this message translates to:
+  /// **'Stato'**
+  String get trainerPlanRecapStatus;
+
+  /// No description provided for @trainerPlanRecapNotes.
+  ///
+  /// In it, this message translates to:
+  /// **'Note della scheda'**
+  String get trainerPlanRecapNotes;
+
+  /// No description provided for @trainerPlanRecapDayNotes.
+  ///
+  /// In it, this message translates to:
+  /// **'Note del giorno'**
+  String get trainerPlanRecapDayNotes;
+
+  /// No description provided for @trainerPlanRecapPrescription.
+  ///
+  /// In it, this message translates to:
+  /// **'Cosa deve fare'**
+  String get trainerPlanRecapPrescription;
+
+  /// No description provided for @trainerPlanRecapRepetitions.
+  ///
+  /// In it, this message translates to:
+  /// **'Ripetizioni'**
+  String get trainerPlanRecapRepetitions;
+
+  /// No description provided for @trainerPlanRecapCompleted.
+  ///
+  /// In it, this message translates to:
+  /// **'Completato'**
+  String get trainerPlanRecapCompleted;
+
+  /// No description provided for @trainerPlanRecapNotCompleted.
+  ///
+  /// In it, this message translates to:
+  /// **'Non completato'**
+  String get trainerPlanRecapNotCompleted;
+
+  /// No description provided for @trainerPlanRecapTraineeNotes.
+  ///
+  /// In it, this message translates to:
+  /// **'Note dell’allievo'**
+  String get trainerPlanRecapTraineeNotes;
+
+  /// No description provided for @trainerPlanRecapFeedback.
+  ///
+  /// In it, this message translates to:
+  /// **'Feedback allievo'**
+  String get trainerPlanRecapFeedback;
 
   /// No description provided for @trainerMaxTests.
   ///
