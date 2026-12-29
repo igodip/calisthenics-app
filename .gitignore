@@ -54,9 +54,9 @@ app.*.map.json
 ios.key
 ios.csr
 
-# Firebase service credentials remain excluded; the Android client config is
-# intentionally versioned because it contains public app identifiers only.
-ios/**/GoogleService-Info.plist
+# Firebase service credentials remain excluded. Client config files
+# (android/app/google-services.json and ios/Runner/GoogleService-Info.plist)
+# contain public app identifiers only and are intentionally versioned.
 
 # Supabase local CLI state
 supabase/.temp/

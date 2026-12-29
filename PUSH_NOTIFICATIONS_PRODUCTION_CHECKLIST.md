@@ -25,9 +25,11 @@ nel repository, nei log CI o negli argomenti visibili dei comandi.
 - [x] Il database contiene un token Android associato a un utente.
 - [ ] Il token Android non risulta aggiornato dopo il 20 settembre 2026.
 - [ ] Non risultano dispositivi iOS registrati.
-- [ ] La build automatica Android non passa i `--dart-define` Firebase.
-- [ ] La build automatica iOS non passa i `--dart-define` Firebase.
-- [ ] iOS non contiene ancora `GoogleService-Info.plist` e le capability push.
+- [x] La build automatica Android passa i `--dart-define` Firebase.
+- [x] La build automatica iOS passa i `--dart-define` Firebase.
+- [x] iOS dichiara Push Notifications e Background Modes > Remote notifications.
+- [x] iOS contiene `GoogleService-Info.plist` per l'app registrata nel progetto
+      Firebase.
 - [ ] Non esiste una cronologia persistente di tentativi/esiti delle notifiche.
 - [ ] Non esiste ancora un test end-to-end automatico dell'invio push.
 
@@ -54,11 +56,11 @@ Il client attuale usa questi valori compilati tramite `--dart-define`:
 - `FIREBASE_ANDROID_APP_ID`
 - `FIREBASE_IOS_APP_ID`
 
-- [ ] Salvare i cinque valori nelle GitHub Actions Secrets o Variables.
-- [ ] Verificare che gli App ID appartengano al medesimo progetto Firebase del
+- [x] Salvare i cinque valori nelle GitHub Actions Secrets o Variables.
+- [x] Verificare che gli App ID appartengano al medesimo progetto Firebase del
       service account usato dalla Edge Function.
-- [ ] Non confondere `FIREBASE_ANDROID_APP_ID` con il package name.
-- [ ] Non confondere `FIREBASE_MESSAGING_SENDER_ID` con il project ID.
+- [x] Non confondere `FIREBASE_ANDROID_APP_ID` con il package name.
+- [x] Non confondere `FIREBASE_MESSAGING_SENDER_ID` con il project ID.
 
 ## 2. Build Android
 
@@ -77,11 +79,11 @@ La build deve passare esplicitamente la configurazione usata da
       --dart-define=FIREBASE_ANDROID_APP_ID=${{ secrets.FIREBASE_ANDROID_APP_ID }}
 ```
 
-- [ ] Aggiornare `.github/workflows/test-and-build.yml` con i quattro valori
+- [x] Aggiornare `.github/workflows/test-and-build.yml` con i quattro valori
       Android.
-- [ ] Verificare che il plugin Gradle `com.google.gms.google-services` rimanga
+- [x] Verificare che il plugin Gradle `com.google.gms.google-services` rimanga
       abilitato.
-- [ ] Verificare che `google-services.json` appartenga all'ambiente di
+- [x] Verificare che `google-services.json` appartenga all'ambiente di
       produzione desiderato.
 - [ ] Installare una build generata dalla stessa pipeline destinata al Play
       Store, non soltanto una build locale.
@@ -102,14 +104,14 @@ flutter run \
 
 ## 3. Build iOS
 
-- [ ] Scaricare `GoogleService-Info.plist` dall'app iOS corretta in Firebase.
-- [ ] Aggiungerlo a `ios/Runner` e al target Runner in Xcode.
-- [ ] Abilitare la capability **Push Notifications**.
-- [ ] Abilitare **Background Modes > Remote notifications**.
-- [ ] Verificare che l'entitlement `aps-environment` sia incluso nel profilo di
+- [x] Scaricare `GoogleService-Info.plist` dall'app iOS corretta in Firebase.
+- [x] Aggiungerlo a `ios/Runner` e al target Runner in Xcode.
+- [x] Abilitare la capability **Push Notifications**.
+- [x] Abilitare **Background Modes > Remote notifications**.
+- [x] Verificare che l'entitlement `aps-environment` sia incluso nel profilo di
       provisioning usato dalla pipeline.
 - [ ] Caricare in Firebase una APNs Authentication Key valida per il team Apple.
-- [ ] Aggiungere alla build IPA tutti i `--dart-define` comuni e
+- [x] Aggiungere alla build IPA tutti i `--dart-define` comuni e
       `FIREBASE_IOS_APP_ID`.
 - [ ] Confermare che il profilo di provisioning appartenga allo stesso bundle
       ID dell'app Firebase.
@@ -272,7 +274,7 @@ Checklist audit:
 ## 9. Procedura di rilascio
 
 - [ ] Completare configurazione Android e iOS.
-- [ ] Aggiornare la pipeline con i `--dart-define`.
+- [x] Aggiornare la pipeline con i `--dart-define`.
 - [ ] Applicare eventuali nuove migrazioni Supabase.
 - [ ] Deployare la Edge Function verificata.
 - [ ] Eseguire test automatici e analisi Flutter.
