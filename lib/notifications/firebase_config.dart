@@ -2,7 +2,11 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 
 abstract final class FirebaseConfig {
-  static const _apiKey = String.fromEnvironment('FIREBASE_API_KEY');
+  static const _legacyApiKey = String.fromEnvironment('FIREBASE_API_KEY');
+  static const _androidApiKey = String.fromEnvironment(
+    'FIREBASE_ANDROID_API_KEY',
+  );
+  static const _iosApiKey = String.fromEnvironment('FIREBASE_IOS_API_KEY');
   static const _projectId = String.fromEnvironment('FIREBASE_PROJECT_ID');
   static const _senderId = String.fromEnvironment(
     'FIREBASE_MESSAGING_SENDER_ID',
@@ -19,6 +23,17 @@ abstract final class FirebaseConfig {
       _appId.isNotEmpty;
 
   static String get installationKey => '$_projectId:$_appId';
+
+  static String get _apiKey {
+    switch (defaultTargetPlatform) {
+      case TargetPlatform.android:
+        return _androidApiKey.isNotEmpty ? _androidApiKey : _legacyApiKey;
+      case TargetPlatform.iOS:
+        return _iosApiKey.isNotEmpty ? _iosApiKey : _legacyApiKey;
+      default:
+        return '';
+    }
+  }
 
   static String get _appId {
     switch (defaultTargetPlatform) {

@@ -1,0 +1,4 @@
+# Firebase client configuration files contain public app identifiers only.
+# They are intentionally versioned and must not be treated as server credentials.
+(.*/)?GoogleService-Info\.plist$
+(.*/)?google-services\.json$

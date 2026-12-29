@@ -13,7 +13,7 @@ push di CaliSync:
 Non inserire mai service account, chiavi private, token FCM o service-role key
 nel repository, nei log CI o negli argomenti visibili dei comandi.
 
-## Stato rilevato il 17 dicembre 2026
+## Stato rilevato il 17 dicembre 2026, aggiornato il 29 dicembre 2026
 
 - [x] Firebase Messaging è presente nelle dipendenze Flutter.
 - [x] Android usa il package `com.idipaolo.calisync`.
@@ -23,13 +23,16 @@ nel repository, nei log CI o negli argomenti visibili dei comandi.
 - [x] La Edge Function `send-push-notification` è attiva in produzione, versione 5.
 - [x] Il secret Supabase `FIREBASE_SERVICE_ACCOUNT_JSON` è presente.
 - [x] Il database contiene un token Android associato a un utente.
+- [x] I cinque secret Firebase sono presenti su GitHub Actions.
+- [x] Le build automatiche Android e iOS passano i `--dart-define` Firebase.
+- [x] iOS contiene `GoogleService-Info.plist`, Push Notifications e Background
+      Modes > Remote notifications.
+- [x] Il profilo di provisioning iOS `Calisync` contiene `aps-environment =
+      production` ed è salvato nel secret `IOS_MOBILE_PROVISION`.
 - [ ] Il token Android non risulta aggiornato dopo il 20 settembre 2026.
 - [ ] Non risultano dispositivi iOS registrati.
-- [x] La build automatica Android passa i `--dart-define` Firebase.
-- [x] La build automatica iOS passa i `--dart-define` Firebase.
-- [x] iOS dichiara Push Notifications e Background Modes > Remote notifications.
-- [x] iOS contiene `GoogleService-Info.plist` per l'app registrata nel progetto
-      Firebase.
+- [ ] Non è ancora stata verificata una build firmata dalla pipeline su
+      dispositivo fisico.
 - [ ] Non esiste una cronologia persistente di tentativi/esiti delle notifiche.
 - [ ] Non esiste ancora un test end-to-end automatico dell'invio push.
 
@@ -37,10 +40,10 @@ nel repository, nei log CI o negli argomenti visibili dei comandi.
 
 ### Progetto e applicazioni
 
-- [ ] Confermare che il progetto Firebase sia quello indicato da
-      `android/app/google-services.json`.
-- [ ] Confermare l'app Android con package `com.idipaolo.calisync`.
-- [ ] Creare o confermare l'app iOS con bundle ID `com.idipaolo.calisync`.
+- [x] Confermare che il progetto Firebase sia quello indicato da
+      `android/app/google-services.json` (`calisync-59b75`).
+- [x] Confermare l'app Android con package `com.idipaolo.calisync`.
+- [x] Creare o confermare l'app iOS con bundle ID `com.idipaolo.calisync`.
 - [ ] Abilitare Firebase Cloud Messaging per entrambe le app.
 - [ ] Verificare che la Firebase Cloud Messaging API HTTP v1 sia abilitata.
 - [ ] Conservare il service account esclusivamente come secret della Edge
@@ -50,17 +53,21 @@ nel repository, nei log CI o negli argomenti visibili dei comandi.
 
 Il client attuale usa questi valori compilati tramite `--dart-define`:
 
-- `FIREBASE_API_KEY`
+- `FIREBASE_ANDROID_API_KEY` (chiave dell'app Android in
+  `google-services.json`)
+- `FIREBASE_IOS_API_KEY` (chiave dell'app iOS in `GoogleService-Info.plist`)
 - `FIREBASE_PROJECT_ID`
 - `FIREBASE_MESSAGING_SENDER_ID`
 - `FIREBASE_ANDROID_APP_ID`
 - `FIREBASE_IOS_APP_ID`
 
-- [x] Salvare i cinque valori nelle GitHub Actions Secrets o Variables.
+- [x] Salvare i sei valori nelle GitHub Actions Secrets o Variables.
 - [x] Verificare che gli App ID appartengano al medesimo progetto Firebase del
       service account usato dalla Edge Function.
 - [x] Non confondere `FIREBASE_ANDROID_APP_ID` con il package name.
 - [x] Non confondere `FIREBASE_MESSAGING_SENDER_ID` con il project ID.
+- [x] Usare chiavi API distinte per Android e iOS: una chiave iOS in una build
+      Android può impedire la registrazione del token FCM.
 
 ## 2. Build Android
 
@@ -73,7 +80,7 @@ La build deve passare esplicitamente la configurazione usata da
     flutter build appbundle --release \
       --build-name=${{ steps.version.outputs.base_version }} \
       --build-number=${{ github.run_number }} \
-      --dart-define=FIREBASE_API_KEY=${{ secrets.FIREBASE_API_KEY }} \
+      --dart-define=FIREBASE_ANDROID_API_KEY=${{ secrets.FIREBASE_ANDROID_API_KEY }} \
       --dart-define=FIREBASE_PROJECT_ID=${{ secrets.FIREBASE_PROJECT_ID }} \
       --dart-define=FIREBASE_MESSAGING_SENDER_ID=${{ secrets.FIREBASE_MESSAGING_SENDER_ID }} \
       --dart-define=FIREBASE_ANDROID_APP_ID=${{ secrets.FIREBASE_ANDROID_APP_ID }}
@@ -90,13 +97,15 @@ La build deve passare esplicitamente la configurazione usata da
 - [ ] Al primo avvio autenticato accettare il permesso notifiche.
 - [ ] Verificare che `push_device_tokens.updated_at` venga aggiornato.
 - [ ] Verificare la ricezione con app in foreground, background e terminata.
+- [ ] (Consigliato) Definire un canale di notifica Android e un'icona
+      monocromatica nel manifest.
 
 Per una prova locale usare gli stessi valori senza salvarli nella shell
 history o in file versionati:
 
 ```sh
 flutter run \
-  --dart-define=FIREBASE_API_KEY=... \
+  --dart-define=FIREBASE_ANDROID_API_KEY=... \
   --dart-define=FIREBASE_PROJECT_ID=... \
   --dart-define=FIREBASE_MESSAGING_SENDER_ID=... \
   --dart-define=FIREBASE_ANDROID_APP_ID=...
@@ -113,7 +122,7 @@ flutter run \
 - [ ] Caricare in Firebase una APNs Authentication Key valida per il team Apple.
 - [x] Aggiungere alla build IPA tutti i `--dart-define` comuni e
       `FIREBASE_IOS_APP_ID`.
-- [ ] Confermare che il profilo di provisioning appartenga allo stesso bundle
+- [x] Confermare che il profilo di provisioning appartenga allo stesso bundle
       ID dell'app Firebase.
 - [ ] Provare su un dispositivo fisico; il simulatore non sostituisce il test
       APNs di produzione.
@@ -127,7 +136,7 @@ flutter build ipa --release \
   --no-codesign \
   --build-name=${{ steps.version.outputs.base_version }} \
   --build-number=${{ github.run_number }} \
-  --dart-define=FIREBASE_API_KEY=${{ secrets.FIREBASE_API_KEY }} \
+  --dart-define=FIREBASE_IOS_API_KEY=${{ secrets.FIREBASE_IOS_API_KEY }} \
   --dart-define=FIREBASE_PROJECT_ID=${{ secrets.FIREBASE_PROJECT_ID }} \
   --dart-define=FIREBASE_MESSAGING_SENDER_ID=${{ secrets.FIREBASE_MESSAGING_SENDER_ID }} \
   --dart-define=FIREBASE_IOS_APP_ID=${{ secrets.FIREBASE_IOS_APP_ID }}

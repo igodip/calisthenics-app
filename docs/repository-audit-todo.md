@@ -34,16 +34,18 @@ Reference: `supabase/migrations/20261016120000_unify_access_and_plan_permissions
 
 ### Release Firebase configuration
 
-- [ ] Supply required Firebase compile-time values to Android and iOS release
+- [x] Supply required Firebase compile-time values to Android and iOS release
   builds, or replace the configuration mechanism with an explicit supported
   alternative.
 - [ ] Fail release validation when required notification configuration is absent
   instead of silently disabling initialization.
 - [ ] Verify notification initialization in the actual distributed artifacts.
 
-Evidence: `FirebaseConfig.isConfigured` requires nonempty `String.fromEnvironment`
-values; the release workflow does not supply those values. The Android client
-configuration file alone does not satisfy this Dart-side check.
+Evidence: the workflow now passes the platform-specific Firebase values from
+GitHub Actions secrets to Android and iOS release builds, including separate
+Android/iOS API keys. `FirebaseConfig.isConfigured` still
+silently disables notifications when a value is missing, and a distributed
+artifact has not yet been verified.
 
 References: `lib/notifications/firebase_config.dart`,
 `lib/notifications/push_notification_service.dart`,
@@ -51,15 +53,20 @@ References: `lib/notifications/firebase_config.dart`,
 
 ### iOS push setup
 
-- [ ] Add and configure the app's push entitlement and signing configuration.
+- [x] Add and configure the app's push entitlement and signing configuration.
 - [ ] Verify APNs credentials, provisioning capabilities, token registration,
   and delivery on a signed physical iOS device.
 - [ ] Verify foreground, background, terminated-app, and notification-tap flows.
 
-Evidence: no push entitlement file or `CODE_SIGN_ENTITLEMENTS` setting was found
-in the repository. APNs credentials and physical-device delivery were not audited.
+Evidence: `ios/Runner/Runner.entitlements`, Push Notifications, Background Modes
+> Remote notifications, `Runner.entitlements` in the Runner target and
+`GoogleService-Info.plist` are configured. The `Calisync` provisioning profile
+(secret `IOS_MOBILE_PROVISION`) includes `aps-environment = production`.
+The Firebase APNs authentication key upload and physical-device delivery remain
+unverified.
 
-References: `ios/Runner.xcodeproj/project.pbxproj`, `ios/Runner/Info.plist`.
+References: `ios/Runner.xcodeproj/project.pbxproj`, `ios/Runner/Info.plist`,
+`ios/Runner/Runner.entitlements`, `ios/Runner/GoogleService-Info.plist`.
 
 ### Reproducible database setup and migration history
 
@@ -265,7 +272,7 @@ These checks were not established by the audit's Flutter tests or metadata reads
 ## Suggested implementation order
 
 1. Database write restrictions and isolated role-based regression tests.
-2. Release Firebase configuration and iOS push setup.
+2. Release Firebase configuration validation and iOS push device verification.
 3. Database baseline/history and dependency reproducibility.
 4. Transactional saving, recoverable caches, and reliable notification dispatch.
 5. Pre-merge/backend CI and release verification.

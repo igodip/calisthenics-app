@@ -1,0 +1,11 @@
+title = "CaliSync secret scan configuration"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Firebase client configuration files contain public app identifiers only."
+paths = [
+  '''(^|/)GoogleService-Info\.plist$''',
+  '''(^|/)google-services\.json$''',
+]

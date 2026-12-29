@@ -16,8 +16,10 @@ Firebase is not configured; push registration is simply disabled.
 
 1. Create Android and iOS Firebase apps with bundle/package ID
    `com.idipaolo.calisync`, then enable Firebase Cloud Messaging.
-2. On iOS, upload the APNs authentication key in Firebase and enable Push
-   Notifications plus Background Modes > Remote notifications in Xcode.
+2. On iOS, upload the APNs authentication key in Firebase. The Runner target
+   includes `GoogleService-Info.plist`, Push Notifications, Background Modes >
+   Remote notifications and `Runner.entitlements`; the provisioning profile
+   must also allow `aps-environment` (`production` for App Store builds).
 3. Create a Firebase service-account JSON key that can send FCM messages. Do not
    commit it or pass it directly as a CLI argument (CLI process output may echo
    arguments). Store the entire JSON document as the
@@ -35,14 +37,19 @@ Firebase is not configured; push registration is simply disabled.
 
    ```sh
    flutter run \
-     --dart-define=FIREBASE_API_KEY=... \
+     --dart-define=FIREBASE_ANDROID_API_KEY=... \
      --dart-define=FIREBASE_PROJECT_ID=... \
      --dart-define=FIREBASE_MESSAGING_SENDER_ID=... \
      --dart-define=FIREBASE_ANDROID_APP_ID=...
    ```
 
-   Add `FIREBASE_IOS_APP_ID` for an iOS build. These values identify the Firebase
-   app; the private service-account JSON belongs only in Supabase secrets.
+   For iOS use `FIREBASE_IOS_API_KEY` and `FIREBASE_IOS_APP_ID` instead. The
+   Android and iOS apps have separate Firebase API keys; use the Android key
+   from `android/app/google-services.json` for Android and the iOS key from
+   `ios/Runner/GoogleService-Info.plist` for iOS. These values identify the
+   Firebase app; the private service-account JSON belongs only in Supabase
+   secrets. The GitHub Actions workflow reads these values from repository
+   secrets and passes them to the matching Android and iOS release builds.
 
 ## Supabase
 
